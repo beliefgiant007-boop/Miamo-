@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miamo – messagerie privée gratuite pour amis et couples</title>
+<meta name="description" content="Miamo est une messagerie gratuite pour discuter en privé, en temps réel, avec vos proches : amis, amoureux, famille. Créez un compte en une minute.">
+<meta property="og:title" content="Miamo – messagerie privée gratuite">
+<meta property="og:description" content="Discutez en privé avec vos proches, gratuitement et en temps réel.">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#f5f2fa;--ink:#221b36;--mute:#6d6683;--card:#fff;--line:#e2dcee;--me:#5b3fd1;--meink:#fff;--pink:#e23d7a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#17122a;--ink:#ece8f7;--mute:#a59fbd;--card:#221b3a;--line:#32294f;--me:#7b5ff0;--meink:#fff;--pink:#ff6b9d;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[hidden]{display:none!important}
+input,button{font:inherit;color:inherit}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--me);color:var(--meink);font-weight:700}
+button.link{background:none;color:var(--mute);padding:6px 8px;font-weight:400;text-decoration:underline}
+.err{color:var(--pink);margin:6px 0;min-height:1.2em;font-size:.9rem}
+.empty{color:var(--mute);padding:16px;margin:0}
+.auth{min-height:100%;display:grid;place-items:center;padding:20px}
+#af{width:100%;max-width:380px}
+#af h1{font-size:3rem;margin:0;letter-spacing:-.03em}
+#af h1 span{color:var(--pink)}
+.sub{color:var(--mute);margin:0 0 20px}
+#af label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:12px}
+#af label input{margin-top:4px}
+#ab{width:100%}
+.app{display:grid;grid-template-columns:320px 1fr;height:100dvh;max-width:980px;margin:0 auto;background:var(--card);border-inline:1px solid var(--line)}
+.side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.pane{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.side>header,.pane>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+#nf{display:flex;gap:8px;padding:12px 14px 0}
+#nf button{white-space:nowrap}
+#nerr{padding:0 14px}
+#chats{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+#chats li button{display:block;width:100%;text-align:left;background:none;color:inherit;border-radius:0;padding:12px 14px;border-top:1px solid var(--line);font-weight:400}
+#chats li.on button{background:var(--bg)}
+#chats b,#chats small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chats small{color:var(--mute)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow-wrap:anywhere;align-self:flex-start;border-bottom-left-radius:4px}
+.m.me{align-self:flex-end;background:var(--me);color:var(--meink);border-color:var(--me);border-bottom-left-radius:16px;border-bottom-right-radius:4px}
+.m small{display:block;font-size:.72rem;opacity:.7;text-align:right}
+#sf{display:flex;gap:8px;padding:10px;background:var(--card);border-top:1px solid var(--line)}
+#back{display:none;font-size:1.3rem;text-decoration:none}
+@media (max-width:699px){
+  .app{grid-template-columns:1fr;border:0}
+  .pane{display:none}
+  .app.open .side{display:none}
+  .app.open .pane{display:flex}
+  #back{display:block}
+}
+</style>
+</head>
+<body>
+
+<div id="auth" class="auth">
+  <form id="af">
+    <h1>miamo<span>.</span></h1>
+    <p class="sub">Discutez en privé avec vos proches.</p>
+    <label id="nw" hidden>Prénom ou pseudo<input id="an" maxlength="24" autocomplete="nickname"></label>
+    <label>E-mail<input id="ae" type="email" required autocomplete="email"></label>
+    <label>Mot de passe<input id="ap" type="password" required minlength="6" autocomplete="current-password"></label>
+    <p id="aerr" class="err" role="alert"></p>
+    <button id="ab" type="submit">Se connecter</button>
+    <button id="at" class="link" type="button">Pas de compte ? Créer un compte</button>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <header><b id="me"></b><button class="link" id="out" type="button">Déconnexion</button></header>
+    <form id="nf">
+      <input id="ne" type="email" placeholder="E-mail de la personne" required aria-label="E-mail de la personne">
+      <button type="submit">Discuter</button>
+    </form>
+    <p id="nerr" class="err" role="alert"></p>
+    <ul id="chats"></ul>
+    <p id="none" class="empty">Aucune discussion. Entrez l’e-mail d’une personne inscrite pour commencer.</p>
+  </aside>
+  <section class="pane">
+    <header><button class="link" id="back" type="button" aria-label="Retour">←</button><b id="who">Miamo</b><span></span></header>
+    <div id="msgs" class="msgs"><p class="empty">Choisissez une discussion.</p></div>
+    <form id="sf" hidden>
+      <input id="st" autocomplete="off" maxlength="2000" placeholder="Votre message" aria-label="Votre message" required>
+      <button type="submit">Envoyer</button>
+    </form>
+  </section>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDocs,addDoc,updateDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDI0YDM7hra52DHXNRugDvuWdK4neqpsUI",
+  authDomain: "miamo-36eb5.firebaseapp.com",
+  projectId: "miamo-36eb5",
+  storageBucket: "miamo-36eb5.firebasestorage.app",
+  messagingSenderId: "757422810735",
+  appId: "1:757422810735:web:a7a0600c8428850a200f9a"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id), EST={serverTimestamps:'estimate'};
+let me=null,unsubC=null,unsubM=null,cur=null,chats=[],mode='in',busy=false;
+
+const MSG={
+ 'auth/invalid-credential':'E-mail ou mot de passe incorrect.',
+ 'auth/invalid-email':'Adresse e-mail invalide.',
+ 'auth/email-already-in-use':'Cet e-mail a déjà un compte. Connectez-vous.',
+ 'auth/weak-password':'Mot de passe trop court (6 caractères minimum).',
+ 'auth/operation-not-allowed':'Activez « E-mail/Mot de passe » dans Firebase > Authentication.',
+ 'auth/network-request-failed':'Pas de connexion internet.',
+ 'auth/too-many-requests':'Trop d’essais. Réessayez dans quelques minutes.'
+};
+const err=(id,t)=>{$(id).textContent=t};
+const ms=t=>t&&t.toMillis?t.toMillis():Date.now();
+const hhmm=t=>t&&t.toDate?t.toDate().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const other=c=>c.members.find(x=>x!==me.uid);
+const nameOf=c=>(c.names&&c.names[other(c)])||'Contact';
+
+onAuthStateChanged(auth,u=>{if(busy)return;u?start(u):stop()});
+
+function start(u){
+  me=u;$('me').textContent=u.displayName||u.email;
+  $('auth').hidden=true;$('app').hidden=false;
+  unsubC&&unsubC();
+  unsubC=onSnapshot(query(collection(db,'chats'),where('members','array-contains',u.uid)),
+    s=>{chats=s.docs.map(d=>({id:d.id,...d.data(EST)}));drawList()},
+    ()=>err('nerr','Impossible de charger les discussions. Vérifiez les règles Firestore.'));
+}
+function stop(){
+  unsubC&&unsubC();unsubM&&unsubM();unsubC=unsubM=null;me=cur=null;chats=[];
+  $('app').hidden=true;$('auth').hidden=false;$('app').classList.remove('open');
+}
+
+function drawList(){
+  const ul=$('chats');ul.textContent='';
+  $('none').hidden=chats.length>0;
+  chats.slice().sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt)).forEach(c=>{
+    const li=el('li',cur&&cur.id===c.id?'on':''),b=el('button');b.type='button';
+    b.appendChild(el('b','',nameOf(c)));b.appendChild(el('small','',c.last||'Nouvelle discussion'));
+    b.onclick=()=>open(c);li.appendChild(b);ul.appendChild(li);
+  });
+}
+
+function open(c){
+  cur=c;$('app').classList.add('open');$('who').textContent=nameOf(c);$('sf').hidden=false;drawList();
+  unsubM&&unsubM();
+  unsubM=onSnapshot(query(collection(db,'chats',c.id,'messages'),orderBy('t'),limit(200)),s=>{
+    const box=$('msgs');box.textContent='';
+    if(s.empty)box.appendChild(el('p','empty','Dites bonjour 👋'));
+    s.docs.forEach(d=>{
+      const m=d.data(EST),x=el('div','m'+(m.from===me.uid?' me':''),m.text);
+      x.appendChild(el('small','',hhmm(m.t)));box.appendChild(x);
+    });
+    box.scrollTop=box.scrollHeight;
+  },()=>{$('msgs').textContent='Impossible de lire les messages.'});
+  $('st').focus();
+}
+$('back').onclick=()=>{$('app').classList.remove('open');unsubM&&unsubM();unsubM=null;cur=null;$('sf').hidden=true;drawList()};
+
+$('sf').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('st').value.trim();if(!text||!cur)return;
+  $('st').value='';
+  try{
+    await addDoc(collection(db,'chats',cur.id,'messages'),{from:me.uid,text:text,t:serverTimestamp()});
+    await updateDoc(doc(db,'chats',cur.id),{last:text.slice(0,60),updatedAt:serverTimestamp()});
+  }catch(x){$('st').value=text}
+};
+
+$('nf').onsubmit=async e=>{
+  e.preventDefault();err('nerr','');
+  const em=$('ne').value.trim().toLowerCase();
+  if(em===(me.email||'').toLowerCase()){err('nerr','C’est votre propre e-mail.');return}
+  try{
+    const r=await getDocs(query(collection(db,'users'),where('email','==',em)));
+    if(r.empty){err('nerr','Aucun compte avec cet e-mail. Invitez cette personne à s’inscrire sur Miamo.');return}
+    const o=r.docs[0],ouid=o.id,names={};
+    names[me.uid]=me.displayName||me.email;names[ouid]=o.data().name;
+    const members=[me.uid,ouid].sort(),id=members.join('_');
+    await setDoc(doc(db,'chats',id),{members:members,names:names,updatedAt:serverTimestamp()},{merge:true});
+    $('ne').value='';
+    open({id:id,members:members,names:names});
+  }catch(x){err('nerr','Impossible de créer la discussion. Réessayez.')}
+};
+
+$('out').onclick=()=>signOut(auth);
+
+$('at').onclick=()=>{
+  mode=mode==='in'?'up':'in';const up=mode==='up';
+  $('nw').hidden=!up;
+  $('ab').textContent=up?'Créer mon compte':'Se connecter';
+  $('at').textContent=up?'Déjà un compte ? Se connecter':'Pas de compte ? Créer un compte';
+  $('ap').autocomplete=up?'new-password':'current-password';err('aerr','');
+};
+
+$('af').onsubmit=async e=>{
+  e.preventDefault();err('aerr','');
+  const em=$('ae').value.trim(),pw=$('ap').value;
+  try{
+    if(mode==='up'){
+      const n=$('an').value.trim();
+      if(!n){err('aerr','Entrez un prénom ou un pseudo.');return}
+      busy=true;
+      const r=await createUserWithEmailAndPassword(auth,em,pw);
+      await updateProfile(r.user,{displayName:n});
+      await setDoc(doc(db,'users',r.user.uid),{name:n,email:em.toLowerCase()});
+      busy=false;start(auth.currentUser);
+    }else{await signInWithEmailAndPassword(auth,em,pw)}
+  }catch(x){busy=false;err('aerr',MSG[x.code]||'Une erreur est survenue. Réessayez.')}
+};
+</script>
+</body>
+</html>
